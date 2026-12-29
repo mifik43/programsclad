@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from models import db, User
+from runtime_security import strong_password
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -34,7 +35,14 @@ def register():
             flash('Пользователь существует', 'warning')
         else:
             user = User(username=username, role=request.form['role'], full_name=request.form.get('full_name',''))
-            user.set_password(request.form['password'])
+            password = request.form['password']
+            if user.role == 'admin':
+                try:
+                    strong_password(password, username)
+                except ValueError as exc:
+                    flash(str(exc), 'danger')
+                    return redirect(url_for('auth.register'))
+            user.set_password(password)
             db.session.add(user)
             db.session.commit()
             flash('Создан', 'success')

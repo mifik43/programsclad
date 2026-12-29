@@ -293,7 +293,7 @@ def send_sms(phone, message):
     """Отправка SMS через SMS.ru"""
     api_id = current_app.config.get('SMS_RU_API_ID')
     if not api_id:
-        print("SMS_RU_API_ID не настроен, отправка SMS пропущена")
+        current_app.logger.info('SMS delivery disabled: SMS_RU_API_ID is not configured.')
         return False
     # Приводим телефон к формату 79xxxxxxxxx (без +)
     phone_clean = phone.replace('+', '').replace(' ', '').replace('-', '')
@@ -308,13 +308,13 @@ def send_sms(phone, message):
         response = requests.post(url, data=payload, timeout=10)
         data = response.json()
         if data.get('status') == 'OK':
-            print(f"SMS отправлено на {phone}: {message}")
+            current_app.logger.info('SMS provider accepted a message.')
             return True
         else:
-            print(f"Ошибка SMS: {data}")
+            current_app.logger.warning('SMS provider rejected a message.')
             return False
     except Exception as e:
-        print(f"Исключение при отправке SMS: {e}")
+        current_app.logger.warning('SMS delivery failed.')
         return False
 
 def send_order_status_sms(order, status_text):

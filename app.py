@@ -7,15 +7,20 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from utils import create_backup
 from api_v1 import api_bp
 import os
+from dotenv import load_dotenv
+from runtime_security import require_secret_key
+from bootstrap import ensure_initial_admin
+
+load_dotenv()
 
 
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'REDACTED_FROM_HISTORY'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///service.db'
+app.config['SECRET_KEY'] = require_secret_key(os.environ.get('SECRET_KEY'))
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL') or 'sqlite:///service.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.register_blueprint(api_bp)
-app.config['SMS_RU_API_ID'] = os.environ.get('SMS_RU_API_ID', '')
+app.config['SMS_RU_API_ID'] = (os.environ.get('SMS_RU_API_ID') or '').strip() or None
 
 
 db.init_app(app)
@@ -32,11 +37,7 @@ app.register_blueprint(main_bp)
 
 with app.app_context():
     db.create_all()
-    if User.query.count() == 0:
-        admin = User(username='admin', role='admin')
-        admin.set_password('REDACTED_FROM_HISTORY')
-        db.session.add(admin)
-        db.session.commit()
+    ensure_initial_admin(db, User)
 
 
 scheduler = BackgroundScheduler()
@@ -49,4 +50,4 @@ import atexit
 atexit.register(lambda: scheduler.shutdown())
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False, host="127.0.0.1")
