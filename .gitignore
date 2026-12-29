@@ -69,3 +69,26 @@ pip-wheel-metadata/
 coverage.xml
 htmlcov/
 .pytest_cache/
+
+# Repository hygiene: local state and secrets
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+private_key.pem
+public_key.pem
+!templates/**/*.html
+!index.html
